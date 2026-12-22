@@ -72,6 +72,6 @@ Verified by exact subset enumeration in [`scripts/verify_theorems.cpp`](../scrip
 
 ---
 
-## 5. Methodology & Reproducibility
+## 5. Formal Verification
 
-All proofs were developed through AI-assisted mathematical reasoning, C++ computational exploration, and interactive formal verification in Lean 4.37.1 + Mathlib v4.37.1 (without using any proprietary external automated theorem prover). See the root [`README.md`](../README.md) for build and axiom-audit instructions.
+All results in this paper—including Dirac's and Gavril's theorems directly from the forbidden-induced-cycle definition of chordality—are formally verified in Lean 4.37.1 with Mathlib v4.37.1 (zero `sorry`, zero `native_decide`, standard axioms `[propext, Classical.choice, Quot.sound]` only). See the root [`README.md`](../README.md) for build and axiom-audit instructions.

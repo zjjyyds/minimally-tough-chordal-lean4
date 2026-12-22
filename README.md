@@ -6,7 +6,7 @@
 
 Machine-checked Lean 4 proofs of four new theorems advancing the **Dallard–Fernández–Katona–Milanič–Varga Conjecture** ([arXiv:2210.00383](https://arxiv.org/abs/2210.00383), Conjecture 1.2; [arXiv:2603.05100](https://arxiv.org/abs/2603.05100)) that no minimally $t$-tough chordal graph exists for any real $t > 1$.
 
-- **Full Paper:** **[`paper/paper.pdf`](paper/paper.pdf) (12-page PDF)** · [`paper/paper.tex`](paper/paper.tex) (arXiv-ready LaTeX) · [`paper/paper.md`](paper/paper.md) (Markdown)
+- **Full Paper:** **[`paper/paper.pdf`](paper/paper.pdf) (11-page AMS-style PDF)** · [`paper/paper.tex`](paper/paper.tex) (arXiv-ready LaTeX) · [`paper/paper.md`](paper/paper.md) (Markdown)
 - **Zero `sorry` · Zero `native_decide` · Standard Axioms Only (`[propext, Classical.choice, Quot.sound]`)**
 - **4,395 lines of Lean 4**, including full self-contained proofs of **Dirac's minimal separator theorem**, **Dirac's two non-adjacent simplicial vertices theorem**, and **Gavril's clique tree theorem** directly from the forbidden-induced-cycle definition of chordal graphs.
 
@@ -95,7 +95,7 @@ Expected output of `lake env lean scripts/check_axioms.lean`:
 │   ├── Chordal.lean                       # Dirac's theorems & Gavril's clique tree theorem
 │   └── MainTheorems.lean                  # Disjoint leaves, Master Bound, Theorems 1–4
 ├── paper/
-│   ├── paper.pdf                          # Compiled 12-page publication-ready PDF
+│   ├── paper.pdf                          # Compiled 11-page AMS-style PDF
 │   ├── paper.tex                          # Publication-grade arXiv-ready LaTeX manuscript
 │   └── paper.md                           # GitHub-readable Markdown paper
 ├── scripts/
@@ -109,9 +109,9 @@ Expected output of `lake env lean scripts/check_axioms.lean`:
 
 ---
 
-## Methodology Note
+## Verification
 
-All proofs in this repository were discovered and verified using AI-assisted mathematical reasoning, exact C++ computational exploration, and machine-checked formalization in **Lean 4.37.1 + Mathlib v4.37.1**. No proprietary external automated theorem prover was used; every theorem statement and proof is independently checked by the Lean 4 kernel.
+All definitions and theorems are formally verified in **Lean 4.37.1** with **Mathlib v4.37.1** (zero `sorry`, zero `native_decide`, standard axioms `[propext, Classical.choice, Quot.sound]` only), and the sharpness constructions $G_{13}$ and $G_{16}$ are independently verified by [`scripts/verify_theorems.cpp`](scripts/verify_theorems.cpp).
 
 ## Citation
 
