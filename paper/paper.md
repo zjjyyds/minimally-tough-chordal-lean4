@@ -3,7 +3,7 @@
 **Author:** zjjyyds  
 **Date:** December 22, 2026  
 **Formal Verification:** Lean 4.37.1 + Mathlib v4.37.1 (4,395 lines, 0 `sorry`, 0 `native_decide`, standard axioms `[propext, Classical.choice, Quot.sound]` only)  
-**LaTeX Source:** [`paper/paper.tex`](./paper.tex)
+**PDF / LaTeX:** [**`paper/paper.pdf`**](./paper.pdf) · [`paper/paper.tex`](./paper.tex)
 
 ---
 

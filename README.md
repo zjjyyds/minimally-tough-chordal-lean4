@@ -6,7 +6,7 @@
 
 Machine-checked Lean 4 proofs of four new theorems advancing the **Dallard–Fernández–Katona–Milanič–Varga Conjecture** ([arXiv:2210.00383](https://arxiv.org/abs/2210.00383), Conjecture 1.2; [arXiv:2603.05100](https://arxiv.org/abs/2603.05100)) that no minimally $t$-tough chordal graph exists for any real $t > 1$.
 
-- **Full Paper:** [`paper/paper.tex`](paper/paper.tex) (arXiv-ready LaTeX) · [`paper/paper.md`](paper/paper.md) (Markdown)
+- **Full Paper:** **[`paper/paper.pdf`](paper/paper.pdf) (12-page PDF)** · [`paper/paper.tex`](paper/paper.tex) (arXiv-ready LaTeX) · [`paper/paper.md`](paper/paper.md) (Markdown)
 - **Zero `sorry` · Zero `native_decide` · Standard Axioms Only (`[propext, Classical.choice, Quot.sound]`)**
 - **4,395 lines of Lean 4**, including full self-contained proofs of **Dirac's minimal separator theorem**, **Dirac's two non-adjacent simplicial vertices theorem**, and **Gavril's clique tree theorem** directly from the forbidden-induced-cycle definition of chordal graphs.
 
@@ -95,6 +95,7 @@ Expected output of `lake env lean scripts/check_axioms.lean`:
 │   ├── Chordal.lean                       # Dirac's theorems & Gavril's clique tree theorem
 │   └── MainTheorems.lean                  # Disjoint leaves, Master Bound, Theorems 1–4
 ├── paper/
+│   ├── paper.pdf                          # Compiled 12-page publication-ready PDF
 │   ├── paper.tex                          # Publication-grade arXiv-ready LaTeX manuscript
 │   └── paper.md                           # GitHub-readable Markdown paper
 ├── scripts/
