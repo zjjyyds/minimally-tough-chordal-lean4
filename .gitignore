@@ -1,0 +1,15 @@
+.lake/
+build/
+*.o
+*.olean
+*.ilean
+*.c
+*.out
+verify_theorems
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+.DS_Store

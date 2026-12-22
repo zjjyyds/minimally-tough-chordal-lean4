@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or the accompanying paper, please cite it as below."
+title: "On Minimally t-Tough Chordal Graphs: Resolution for 1 < t <= 2, Diameter-2 Graphs, and Radius-2 Clique Trees (Lean 4 Formalization)"
+type: software
+authors:
+  - alias: "zjjyyds"
+date-released: "2026-12-22"
+license: MIT
+keywords:
+  - graph theory
+  - toughness
+  - minimally tough graphs
+  - chordal graphs
+  - clique trees
+  - Lean 4
+  - formal verification
+  - Mathlib

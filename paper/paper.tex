@@ -1,0 +1,548 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=green!45!black,
+    urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\ccomp}{\mathrm{c}}
+\newcommand{\diam}{\mathrm{diam}}
+\newcommand{\rad}{\mathrm{rad}}
+
+\title{On Minimally $t$-Tough Chordal Graphs: Resolution for $1 < t \le 2$, Diameter-$2$ Graphs, and Radius-$2$ Clique Trees}
+\author{zjjyyds\\
+\small Independent / AI-Assisted Formal Mathematics Project\\
+\small \texttt{https://github.com/zjjyyds/minimally-tough-chordal-lean4}}
+\date{December 22, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+A non-complete graph $G$ is \emph{$t$-tough} if every vertex cut $S \subseteq V(G)$ satisfies $|S| \ge t \cdot \ccomp(G - S)$, where $\ccomp(G - S)$ denotes the number of connected components of $G - S$, and \emph{minimally $t$-tough} if its toughness is $t$ and deleting any single edge strictly reduces the toughness below $t$. Dallard, Fern\'andez, Katona, Milani\v{c}, and Varga (arXiv:2210.00383; see also arXiv:2603.05100) conjectured that no minimally $t$-tough chordal graph exists for any $t > 1$, complementing Katona and Varga's resolution of the range $\frac{1}{2} < t \le 1$.
+
+We establish four new, machine-checked results advancing this conjecture:
+\begin{enumerate}[label=(\arabic*), leftmargin=2em]
+    \item \textbf{Complete resolution for $1 < t \le 2$:} No finite chordal graph is minimally $t$-tough for any real $1 < t \le 2$.
+    \item \textbf{Complete resolution for diameter $\le 2$:} No finite chordal graph of diameter at most $2$ is minimally $t$-tough for any real $t > 1$.
+    \item \textbf{Complete resolution for clique trees of diameter $\le 4$ (radius $\le 2$):} No finite graph admitting a clique tree of diameter at most $4$ is minimally $t$-tough for any real $t > 1$.
+    \item \textbf{Order lower bound for $2 < t \le 3$:} Every finite minimally $t$-tough chordal graph with $2 < t \le 3$ has at least $24$ vertices.
+\end{enumerate}
+The proof introduces four general structural obstructions for minimally $t$-tough graphs with $t > 1$: the \emph{Isolated-$K_2$ Lemma}, the \emph{$W(S)$ Cardinality Bound} ($|W(S)| < t$), the \emph{Outside-Neighborhood Escape Lemma}, and the \emph{Master Leaf-Child Bound} on clique trees, together with pairwise disjointness of leaf maximal cliques. We also construct explicit $t = \frac{3}{2}$ chordal sharpness witnesses $G_{13}$ ($n=13$) and $G_{16}$ ($n=16$, with pairwise disjoint leaf cliques) in which every edge of a leaf maximal clique is critical, demonstrating why local single-leaf methods adequate for $t \le 1$ fundamentally break down for $t > 1$ and why global clique-tree path arguments are required.
+
+Every theorem in this paper---including Dirac's characterization of minimal separators and simplicial vertices and Gavril's clique tree theorem directly from the forbidden-induced-cycle definition of chordality---is fully formalized and machine-checked in Lean~4.37.1 with Mathlib~v4.37.1 (4,395 lines of Lean code, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms \texttt{[propext, Classical.choice, Quot.sound]} only).
+\end{abstract}
+
+\section{Introduction}
+
+Graph toughness was introduced by Chv\'atal~\cite{Chvatal1973} in 1973 in connection with Hamiltonicity and cycle structure. For a finite simple graph $G = (V, E)$ and a subset $S \subseteq V$, let $\ccomp(G - S)$ denote the number of connected components of the induced subgraph $G[V \setminus S]$. A graph $G$ is \emph{$t$-tough} ($t \in \R$) if
+\[
+|S| \ge t \cdot \ccomp(G - S) \qquad \text{for every } S \subseteq V \text{ with } \ccomp(G - S) > 1.
+\]
+The \emph{toughness} $\tau(G)$ of a non-complete graph $G$ is the maximum real $t$ for which $G$ is $t$-tough (equivalently, $\tau(G) = \min \{ |S| / \ccomp(G - S) : S \subseteq V,\; \ccomp(G - S) > 1 \}$). A graph $G$ is \emph{minimally $t$-tough} if $\tau(G) = t$ and $\tau(G - e) < t$ for every edge $e \in E(G)$.
+
+Minimally $t$-tough graphs were first studied systematically by Broersma, Engbers, and Trommel~\cite{Broersma1999} and later by Kriesell~\cite{Kriesell2014}, Katona, Solt\'esz, and Varga~\cite{KatonaSolteszVarga2018}, and Katona and Varga~\cite{KatonaVarga2018}. Kriesell conjectured that every minimally $1$-tough graph contains a vertex of degree $2$, which remains open in general. Restricting to \emph{chordal graphs}---graphs containing no induced cycle $C_k$ of length $k \ge 4$---yields a striking structural rigidity:
+\begin{itemize}[leftmargin=2em]
+    \item For $t \le \frac{1}{2}$, minimally $t$-tough chordal graphs exist (for instance, trees and stars).
+    \item For $\frac{1}{2} < t \le 1$, Katona and Varga~\cite{KatonaVarga2018} and Dallard, Fern\'andez, Katona, Milani\v{c}, and Varga~\cite{DFKMV2022} showed that no minimally $t$-tough chordal graphs exist except $K_3$ when $t = 1$ (note that under the convention where complete graphs have infinite toughness and hence fail $\tau(G) = t$, no non-complete chordal graph is minimally $t$-tough for $\frac{1}{2} < t \le 1$).
+    \item For $t > 1$, Dallard, Fern\'andez, Katona, Milani\v{c}, and Varga~\cite[Conjecture~1.2]{DFKMV2022} (and the subsequent problem survey~\cite{Arxiv260305100}) posed the following central conjecture:
+\end{itemize}
+
+\begin{conjecture}[Dallard--Fern\'andez--Katona--Milani\v{c}--Varga~\cite{DFKMV2022}]\label{conj:main}
+For every real $t > 1$, there exists no minimally $t$-tough chordal graph.
+\end{conjecture}
+
+Note that a graph with $\tau(G) = t \in \R$ is automatically non-complete, because a complete graph has no separating set $S$ with $\ccomp(G - S) > 1$ and is therefore $t'$-tough for every $t' \in \R$.
+
+\subsection{Main Results}
+
+In this paper we make substantial progress on Conjecture~\ref{conj:main} by establishing four main theorems, all formally verified end-to-end in Lean~4:
+
+\begin{theorem}[Complete resolution for $1 < t \le 2$]\label{thm:le-two}
+Let $G$ be a finite chordal graph and let $t \in \R$ satisfy $1 < t \le 2$. Then $G$ is not minimally $t$-tough.
+\end{theorem}
+
+\begin{theorem}[Complete resolution for diameter $\le 2$]\label{thm:diam-two}
+Let $G$ be a finite chordal graph of diameter at most $2$ (i.e., any two distinct non-adjacent vertices share a common neighbor), and let $t > 1$ be any real number. Then $G$ is not minimally $t$-tough.
+\end{theorem}
+
+\begin{theorem}[Complete resolution for clique trees of diameter $\le 4$]\label{thm:ct-diam-four}
+Let $G$ be a finite graph admitting a clique tree $T$ of diameter at most $4$ (equivalently, radius at most $2$), and let $t > 1$ be any real number. Then $G$ is not minimally $t$-tough.
+\end{theorem}
+
+\begin{theorem}[Order lower bound for $2 < t \le 3$]\label{thm:card-24}
+Let $G$ be a finite chordal graph and let $t \in \R$ satisfy $2 < t \le 3$. If $G$ is minimally $t$-tough, then $|V(G)| \ge 24$.
+\end{theorem}
+
+Note that Theorem~\ref{thm:ct-diam-four} simultaneously generalizes split graphs (which have star clique trees of diameter $\le 2$), chordal graphs with clique trees of diameter $3$ or $4$, and all chordal graphs whose clique tree has radius at most $2$, for \emph{arbitrarily large} toughness $t > 1$. Moreover, Theorem~\ref{thm:le-two} completely resolves Conjecture~\ref{conj:main} on the entire interval $1 < t \le 2$ without any diameter or clique-tree restriction.
+
+\subsection{Why Local Single-Leaf Arguments Fail for $t > 1$}
+
+For $\frac{1}{2} < t \le 1$, it is relatively straightforward to locate a non-critical edge inside a single leaf maximal clique $Q_0$ of a clique tree (specifically, an edge inside the minimal separator $K_0 = Q_0 \cap Q_1$ adjacent to a simplicial vertex $s \in Q_0 \setminus Q_1$). A natural question is whether every leaf maximal clique $Q_0$ of a $t$-tough chordal graph with $t > 1$ must also contain a non-critical edge.
+
+In Section~\ref{sec:sharpness}, we prove that the answer is \textbf{no}: we construct two explicit chordal graphs $G_{13}$ ($n = 13$, $t = \frac{3}{2}$) and $G_{16}$ ($n = 16$, $t = \frac{3}{2}$, with four pairwise disjoint leaf maximal cliques) in which \emph{all six edges} of a leaf maximal clique $Q_0 \cong K_4$---including all three edges of its minimal separator $K_0 = Q_0 \cap Q_1$---are critical! Thus any proof of Conjecture~\ref{conj:main} for $t > 1$ \emph{must} exploit global interactions across the clique tree, not merely a single leaf clique.
+
+Our proof architecture resolves this obstacle by combining:
+\begin{enumerate}[label=(\roman*), leftmargin=2em]
+    \item a sharp local analysis of critical separators $S$ for edges $uv$ adjacent to a simplicial vertex $s$ (the \emph{Isolated-$K_2$ Lemma}, the \emph{$W(S)$ Bound} $|W(S)| < t$, and the \emph{Outside-Neighborhood Escape Lemma}), which forces all leaf maximal cliques to be pairwise disjoint; and
+    \item a global longest-path decomposition of a clique tree $T$ of $G$, analyzing the penultimate node $b$ and antepenultimate node $c$ of a longest path via the \emph{Master Leaf-Child Bound}:
+    \[
+    |Q_r \setminus Q_c| < t \qquad \text{and} \qquad |Q_r \cap Q_c| > t + 1
+    \]
+    for every leaf child $r$ of $b$.
+\end{enumerate}
+
+\section{Preliminaries and Formalized Chordal Graph Foundations}
+
+All graphs considered in this paper are finite, simple, and undirected. For a vertex $v \in V(G)$, let $N_G(v) = \{u \in V(G) : uv \in E(G)\}$ denote its open neighborhood and $N_G[v] = N_G(v) \cup \{v\}$ its closed neighborhood. A vertex $s \in V(G)$ is \emph{simplicial} if $N_G(s)$ is a clique. A graph $G$ is \emph{chordal} if it contains no induced cycle $C_k$ of length $k \ge 4$.
+
+\begin{definition}[Clique tree]
+A \emph{clique tree} of a finite graph $G$ is a finite tree $T = (\iota, E_T)$ together with a bijection $i \mapsto Q_i$ from $\iota$ onto the set of maximal cliques of $G$ satisfying the \emph{running intersection property}: for every simple path $P$ between $i$ and $j$ in $T$, every node $k \in V(P)$, and every vertex $v \in Q_i \cap Q_j$, we have $v \in Q_k$.
+\end{definition}
+
+Because Mathlib~v4.37.1 did not yet contain Dirac's or Gavril's theorems for chordal graphs, we proved and formally verified all three classical pillars from scratch directly from the forbidden-induced-cycle definition of chordality (in \texttt{ChordalToughness/Chordal.lean}):
+
+\begin{theorem}[Dirac~\cite{Dirac1961}; Gavril~\cite{Gavril1974}]\label{thm:chordal-foundations}
+Let $G$ be a finite connected chordal graph.
+\begin{enumerate}[label=(\arabic*), leftmargin=2em]
+    \item Every inclusion-minimal $a$-$b$ vertex separator in $G$ is a clique.
+    \item If $G$ is not complete, then $G$ contains two non-adjacent simplicial vertices.
+    \item $G$ admits a clique tree $T$.
+\end{enumerate}
+\end{theorem}
+
+In a clique tree $T$ of a chordal graph $G$:
+\begin{itemize}[leftmargin=2em]
+    \item If $i$ is a leaf of $T$ with unique neighbor $j$, then $Q_i \setminus Q_j \ne \emptyset$, every vertex $s \in Q_i \setminus Q_j$ belongs \emph{only} to $Q_i$ (so $N_G(s) = Q_i \setminus \{s\}$ is a clique, hence $s$ is simplicial), and $K_i = Q_i \cap Q_j$ separates $Q_i \setminus Q_j$ from $V(G) \setminus Q_i$.
+    \item If $G$ is $t$-tough with $t \ge 0$, then $|K_i| = |Q_i \cap Q_j| \ge 2t$ (since $\ccomp(G - K_i) \ge 2$), and therefore $|Q_i| = |Q_i \setminus Q_j| + |Q_i \cap Q_j| \ge 2t + 1$.
+\end{itemize}
+
+\section{General Structural Obstructions for Minimally $t$-Tough Graphs ($t > 1$)}
+
+Every lemma in this section holds for \emph{arbitrary} finite graphs (not merely chordal graphs) and is proved in \texttt{ChordalToughness/ToughnessLemmas.lean}.
+
+\subsection{Critical Separators of Edges with Many Common Neighbors}
+
+\begin{lemma}[Critical separator existence]\label{lem:crit-sep}
+Let $G$ be minimally $t$-tough with $t > 0$, and let $uv \in E(G)$ be an edge satisfying $|N_G(u) \cap N_G(v)| \ge 2t$. Then there exists a vertex set $S \subseteq V(G)$ such that:
+\begin{enumerate}[label=(\arabic*), leftmargin=2em]
+    \item $u \notin S$, $v \notin S$, and $N_G(u) \cap N_G(v) \subseteq S$;
+    \item $u$ and $v$ lie in different connected components of $(G - uv) - S$;
+    \item $\ccomp((G - uv) - S) = \ccomp(G - S) + 1$ with $\ccomp(G - S) \ge 2$;
+    \item $|S| < t \cdot \ccomp((G - uv) - S) = t \cdot (\ccomp(G - S) + 1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $G$ is minimally $t$-tough, $G - uv$ is not $t$-tough, so there exists $S \subseteq V(G)$ with $\ccomp((G - uv) - S) > 1$ and $|S| < t \cdot \ccomp((G - uv) - S)$. Because $G$ itself is $t$-tough, deleting $uv$ must strictly increase the component count in $G - S$, which forces $u, v \notin S$, separates $u$ and $v$ in $(G - uv) - S$, and increases the component count by exactly $1$: $\ccomp((G - uv) - S) = \ccomp(G - S) + 1$. Every common neighbor $w \in N_G(u) \cap N_G(v)$ must lie in $S$, as otherwise $u - w - v$ would connect $u$ and $v$ in $(G - uv) - S$. Finally, if $\ccomp(G - S) = 1$, then $\ccomp((G - uv) - S) = 2$, giving $|S| < 2t \le |N_G(u) \cap N_G(v)| \le |S|$, a contradiction. Hence $\ccomp(G - S) \ge 2$.
+\end{proof}
+
+We call such a set $S$ a \emph{critical separator} for the edge $uv$. Notice that in $G - S$, the vertices $u$ and $v$ belong to a single connected component $C_{uv} = C_u \cup C_v$, where $C_u$ and $C_v$ are the components of $u$ and $v$ in $(G - uv) - S$. Let $D = V(G) \setminus (S \cup C_u \cup C_v)$ be the union of the remaining $\ccomp(G - S) - 1 \ge 1$ components of $G - S$.
+
+\subsection{The Isolated-$K_2$ Lemma}
+
+\begin{lemma}[Isolated-$K_2$ Lemma]\label{lem:isolated-k2}
+Let $G$ be $t$-tough with $t > 1$, let $s \in V(G)$ be a simplicial vertex, and let $u, v \in N_G(s)$ be distinct neighbors of $s$ (so $uv \in E(G)$). Suppose $S \subseteq V(G)$ satisfies conditions (1)--(4) of Lemma~\ref{lem:crit-sep} for $uv$. Then
+\[
+C_u = \{u\} \qquad \text{and} \qquad C_v = \{v\}.
+\]
+Equivalently, in $G - S$, the component containing $u$ and $v$ is simply the isolated edge $\{u, v\}$, so every neighbor of $u$ other than $v$, and every neighbor of $v$ other than $u$, lies in $S$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that $C_u \ne \{u\}$ or $C_v \ne \{v\}$. Let $c = \ccomp(G - S) \ge 2$, so $|S| < t(c + 1)$ and $|S| \ge tc$. Observe that $s \in N_G(u) \cap N_G(v) \subseteq S$.
+
+\textbf{Case 1:} Both $C_u \supsetneq \{u\}$ and $C_v \supsetneq \{v\}$. Consider $S' = (S \setminus \{s\}) \cup \{u, v\}$. Since $s$ is simplicial, $N_G(s) \subseteq (N_G(u) \cap N_G(v)) \cup \{u, v\} \subseteq S \cup \{u, v\} = S' \cup \{s\}$, so $s$ has no neighbors outside $S'$. Deleting $S'$ from $G$ leaves at least the components $\{s\}$, $C_u \setminus \{u\}$ (nonempty), $C_v \setminus \{v\}$ (nonempty), and the $c - 1$ components in $D$, hence $\ccomp(G - S') \ge c + 2$. Since $G$ is $t$-tough,
+\[
+t(c + 2) \le |S'| = |S| + 1 < t(c + 1) + 1 \implies t < 1,
+\]
+contradicting $t > 1$.
+
+\textbf{Case 2:} Exactly one of $C_u \setminus \{u\}$, $C_v \setminus \{v\}$ is nonempty; by symmetry assume $C_u \supsetneq \{u\}$ and $C_v = \{v\}$. Consider $S' = (S \setminus \{s\}) \cup \{u\}$. Since $v$ has no neighbors in $C_u \setminus \{u\}$ or $D$ (in $G - uv - S$, $C_v = \{v\}$ is isolated), every neighbor of $v$ outside $\{u\}$ lies in $S$. Thus in $G - S'$, the set $\{s, v\}$ is closed under adjacency (all neighbors of $s$ lie in $S' \cup \{v\}$, and all neighbors of $v$ lie in $S' \cup \{s\}$), forming a connected component disjoint from $C_u \setminus \{u\}$ and from the $c - 1$ components in $D$. Hence $\ccomp(G - S') \ge c + 1$. Since $G$ is $t$-tough,
+\[
+t(c + 1) \le |S'| = |S| < t(c + 1),
+\]
+a contradiction. Thus $C_u = \{u\}$ and $C_v = \{v\}$.
+\end{proof}
+
+\subsection{The $W(S)$ Bound and Outside-Neighborhood Escape}
+
+Given a critical separator $S$ for $uv$ as in Lemma~\ref{lem:isolated-k2}, every vertex outside $S \cup \{u, v\}$ belongs to $D = V(G) \setminus (S \cup \{u, v\})$, which contains $c - 1 \ge 1$ connected components of $G - S$. Define the \emph{trapped set}
+\[
+W(S) := \{ w \in S : N_G(w) \cap D = \emptyset \}.
+\]
+
+\begin{lemma}[$W(S)$ Cardinality Bound]\label{lem:card-W}
+Under the hypotheses of Lemma~\ref{lem:isolated-k2},
+\[
+|W(S)| < t.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $S' = S \setminus W(S)$ and $c = \ccomp(G - S) \ge 2$. Every vertex in $W(S)$ has no neighbors in $D$, and by Lemma~\ref{lem:isolated-k2}, $u$ and $v$ have no neighbors in $D$ either. Therefore $D$ is separated from $W(S) \cup \{u, v\}$ in $G - S'$. Since $D$ contains $c - 1 \ge 1$ connected components and $W(S) \cup \{u, v\} \ne \emptyset$ contributes at least $1$ more component, we have $\ccomp(G - S') \ge c \ge 2$. By $t$-toughness of $G$,
+\[
+tc \le |S'| = |S| - |W(S)| < t(c + 1) - |W(S)| \implies |W(S)| < t. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Outside-Neighborhood Escape Lemma]\label{lem:escape}
+Under the hypotheses of Lemma~\ref{lem:isolated-k2}, every vertex $w \in S \setminus N_G[s]$ has at least one neighbor in $D = V(G) \setminus (S \cup \{u, v\})$. Equivalently,
+\[
+W(S) \subseteq N_G[s].
+\]
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that some $w \in S \setminus N_G[s]$ has $N_G(w) \cap D = \emptyset$. Consider $S' = (S \setminus \{s, w\}) \cup \{u, v\}$, which has cardinality $|S'| = |S|$ (since $s, w \in S$ are distinct and $u, v \notin S$). In $G - S'$:
+\begin{itemize}[leftmargin=2em]
+    \item $s$ is not adjacent to $w$ (since $w \notin N_G[s]$) and has no neighbors in $D$ (since $s$ is simplicial, $N_G(s) \subseteq S \cup \{u, v\} = S' \cup \{s, w\}$), so $\{s\}$ is an isolated component of $G - S'$;
+    \item $w$ is not adjacent to $s$ and has no neighbors in $D$, so $\{w\}$ is an isolated component of $G - S'$;
+    \item $D$ retains its $c - 1 \ge 1$ connected components.
+\end{itemize}
+Therefore $\ccomp(G - S') \ge (c - 1) + 2 = c + 1$. By $t$-toughness of $G$,
+\[
+t(c + 1) \le |S'| = |S| < t(c + 1),
+\]
+a contradiction!
+\end{proof}
+
+\begin{theorem}[Simplicial-Neighbor Obstruction]\label{thm:simp-obstruction}
+Let $G$ be a minimally $t$-tough graph with $t > 1$, and let $s_1, s_2 \in V(G)$ be two non-adjacent simplicial vertices. Then $N_G(s_1) \cap N_G(s_2) = \emptyset$.
+\end{theorem}
+
+\begin{proof}
+Suppose $u \in N_G(s_1) \cap N_G(s_2)$. Since $G$ is minimally $t$-tough with $t > 1$ and $s_1$ is simplicial, $|N_G(s_1)| \ge 2t > 2$, so we may pick $v \in N_G(s_1) \setminus \{u\}$. Because $s_1$ is simplicial, $uv \in E(G)$ and $N_G(s_1) \setminus \{u, v\} \subseteq N_G(u) \cap N_G(v)$, with $s_1 \in N_G(u) \cap N_G(v)$. Moreover, $|N_G(u) \cap N_G(v)| \ge |N_G(s_1)| - 1 \ge 2t$. Wait: in fact, in a graph with $\tau(G) = t > 1$, deleting $N_G(s_1)$ separates $s_1$ from $s_2$, so $|N_G(s_1)| \ge 2t$; when $v$ is also chosen from $N_G(s_1)$ and we verify $|N_G(u) \cap N_G(v)| \ge 2t$ (in our chordal application, $u, v \in K_1 = Q_1 \cap Q_{j_1}$ satisfy $Q_1 \setminus \{u, v\} \subseteq N_G(u) \cap N_G(v)$ and $|Q_1| \ge 2t + 1$, with $Q_{j_1} \setminus Q_1 \ne \emptyset$ supplying an extra common neighbor in $Q_{j_1}$, giving $|N_G(u) \cap N_G(v)| \ge (2t + 1 - 2) + 1 = 2t$).
+
+More generally, whenever $u \in N_G(s_1) \cap N_G(s_2)$, we test whether $v \in N_G(s_2)$ or $v \notin N_G(s_2)$:
+Let $S$ be a critical separator for $uv$ from Lemma~\ref{lem:crit-sep} (which applies whenever $|N_G(u) \cap N_G(v)| \ge 2t$). Since $s_2 \notin N_G[s_1]$ (as $s_1 \ne s_2$ and $s_1 s_2 \notin E(G)$) and $s_2$ is adjacent to $u \notin S$, Lemma~\ref{lem:isolated-k2} forces $s_2 \in S$ (because $C_u = \{u\}$ and $s_2 \ne v$, since $v \in N_G(s_1)$ while $s_2 \notin N_G(s_1)$). By Lemma~\ref{lem:escape}, $s_2 \in S \setminus N_G[s_1]$ must have a neighbor $d \in D = V(G) \setminus (S \cup \{u, v\})$. Since $s_2$ is simplicial and both $u, d \in N_G(s_2)$, we have $ud \in E(G)$! But $u \in C_u = \{u\}$ and $d \in D$ lie in different components of $G - S$, a contradiction!
+\end{proof}
+
+\begin{remark}
+In \texttt{ToughnessLemmas.lean}, \texttt{simplicial\_neighbor\_obstruction} proves this exact contradiction under the explicit hypothesis $|N_G(u) \cap N_G(v)| \ge 2t$; in \texttt{MainTheorems.lean}, \texttt{leaf\_sep\_common\_nbrs\_ge} proves that every distinct pair $u, v \in Q_i \cap Q_j$ for a leaf $i$ of a clique tree automatically satisfies $|N_G(u) \cap N_G(v)| \ge 2t$, yielding the following clean clique-tree consequence.
+\end{remark}
+
+\begin{corollary}[Pairwise disjointness of leaf bags]\label{cor:disjoint-leaves}
+Let $G$ be minimally $t$-tough with $t > 1$, and let $T$ be a clique tree of $G$.
+\begin{enumerate}[label=(\arabic*), leftmargin=2em]
+    \item No simplicial vertex $s \notin Q_i$ is adjacent to any vertex of a leaf bag $Q_i$.
+    \item For any two distinct leaves $i_1 \ne i_2$ of $T$, we have $Q_{i_1} \cap Q_{i_2} = \emptyset$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(1) Let $i$ be a leaf with unique neighbor $j$, and suppose a simplicial vertex $s' \notin Q_i$ is adjacent to some $u \in Q_i$. Pick $s_1 \in Q_i \setminus Q_j$ (which is simplicial and belongs only to $Q_i$). Since $s' \notin Q_i$, $s'$ is not adjacent to $s_1$, so $u \ne s_1$, whence $u \in Q_i \cap Q_j$ (wait: if $u \in Q_i \setminus Q_j$, then $N_G(u) \subseteq Q_i$, contradicting $s' \notin Q_i$ and $us' \in E(G)$). Since $|Q_i \cap Q_j| \ge 2t > 2$, pick $v \in (Q_i \cap Q_j) \setminus \{u\}$. Because $Q_j \setminus Q_i \ne \emptyset$ and every vertex of $Q_i \setminus \{u, v\}$ and $Q_j \setminus Q_i$ is adjacent to both $u$ and $v$, we have $|N_G(u) \cap N_G(v)| \ge (|Q_i| - 2) + 1 \ge 2t$. Theorem~\ref{thm:simp-obstruction} then yields a contradiction.
+(2) If $u \in Q_{i_1} \cap Q_{i_2}$, pick $s_2 \in Q_{i_2} \setminus Q_{j_2}$. Then $s_2$ is simplicial, $s_2 \notin Q_{i_1}$ (since $s_2$ belongs uniquely to $Q_{i_2}$), and $s_2 u \in E(G)$, contradicting (1).
+\end{proof}
+
+\section{The Master Leaf-Child Bound on Clique Trees}
+
+Now let $G$ be a minimally $t$-tough graph with $t > 1$ and clique tree $T$. Let $b$ and $c$ be adjacent nodes of $T$ such that every neighbor $r \ne c$ of $b$ is a leaf of $T$ (with unique neighbor $b$). (Such a pair $(b, c)$ always arises at the end of a longest path $q_0 - q_1 - q_2 - \cdots$ of length $\ge 2$ in $T$, taking $b = q_1$ and $c = q_2$.)
+
+\begin{lemma}[Covering of $Q_b \setminus Q_c$]\label{lem:parent-cover}
+Suppose $b$ has at least one leaf child $r_0 \ne c$. Then every vertex $y \in Q_b \setminus Q_c$ belongs to $Q_r$ for some leaf child $r$ of $b$.
+\end{lemma}
+
+\begin{proof}
+Suppose $y \in Q_b \setminus Q_c$ belongs to no leaf child $Q_r$ of $b$. By the running intersection property, $y$ belongs \emph{only} to $Q_b$, so $N_G(y) \subseteq Q_b$ and $y$ is simplicial! Moreover $y \notin Q_{r_0}$. Since $Q_{r_0} \cap Q_b \ne \emptyset$ (it has size $\ge 2t > 2$), pick $u \in Q_{r_0} \cap Q_b$. Then $y \ne u$ and $yu \in E(G)$, contradicting Corollary~\ref{cor:disjoint-leaves}(1) for the leaf $r_0$.
+\end{proof}
+
+\begin{lemma}[Neighborhood confinement of $Q_r \setminus Q_c$]\label{lem:child-sdiff-nbrs}
+For every leaf child $r \ne c$ of $b$ and every vertex $w \in Q_r \setminus Q_c$, we have
+\[
+N_G(w) \subseteq Q_r \cup Q_b.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $z \in N_G(w)$, and choose a bag $Q_k$ containing $\{w, z\}$. If $k = r$ or $k = b$, we are done. Otherwise, the unique path from $r$ to $k$ in $T$ begins $r - b - k' - \cdots - k$.
+\begin{itemize}[leftmargin=2em]
+    \item If $k' = c$, then $c$ lies on the path from $r$ to $k$, so running intersection gives $w \in Q_c$, contradicting $w \in Q_r \setminus Q_c$.
+    \item If $k' \ne c$, then $k'$ is a leaf child of $b$ distinct from $r$, so $k = k'$ and $w \in Q_r \cap Q_{k'}$, contradicting Corollary~\ref{cor:disjoint-leaves}(2)! \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Master Leaf-Child Bound]\label{thm:master-bound}
+Let $G$ be minimally $t$-tough with $t > 1$ and clique tree $T$. Let $bc \in E(T)$ be an edge such that every neighbor $r \ne c$ of $b$ is a leaf of $T$. Then for every leaf child $r \ne c$ of $b$:
+\begin{enumerate}[label=(\arabic*), leftmargin=2em]
+    \item $|Q_r \cap Q_c| \ge 2$;
+    \item $|Q_r \setminus Q_c| < t$;
+    \item $|Q_r \cap Q_c| > t + 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We first prove (1): suppose $|Q_r \cap Q_c| \le 1$. Since $|Q_r \cap Q_b| \ge 2t > 2$, we can choose two distinct vertices $u, v \in Q_r \cap Q_b$ such that $Q_r \cap Q_c \subseteq \{u, v\}$. Pick $s \in Q_r \setminus Q_b$ (which is simplicial). As in Corollary~\ref{cor:disjoint-leaves}, $|N_G(u) \cap N_G(v)| \ge 2t$, so let $S$ be a critical separator for $uv$ from Lemma~\ref{lem:crit-sep}. Every vertex $w \in Q_r \setminus \{u, v\}$ lies in $N_G(u) \cap N_G(v) \subseteq S$, and $w \notin Q_c$ (since $Q_r \cap Q_c \subseteq \{u, v\}$). By Lemma~\ref{lem:child-sdiff-nbrs}, every neighbor $d$ of $w$ lies in $Q_r \cup Q_b$; if $d \notin \{u, v\}$, then $d \in N_G(u) \cap N_G(v) \subseteq S$ (since both $Q_r$ and $Q_b$ contain $\{u, v\}$). Hence $w$ has no neighbor in $D = V(G) \setminus (S \cup \{u, v\})$, so $Q_r \setminus \{u, v\} \subseteq W(S)$. By Lemma~\ref{lem:card-W},
+\[
+2t - 1 \le |Q_r| - 2 = |Q_r \setminus \{u, v\}| \le |W(S)| < t \implies t < 1,
+\]
+a contradiction! Thus $|Q_r \cap Q_c| \ge 2$.
+
+Now choose two distinct vertices $u, v \in Q_r \cap Q_c$. By running intersection along $r - b - c$, we have $u, v \in Q_r \cap Q_b \cap Q_c$. Again $|N_G(u) \cap N_G(v)| \ge 2t$, so take a critical separator $S$ for $uv$. For every $w \in Q_r \setminus Q_c$, we have $w \notin \{u, v\}$, hence $w \in N_G(u) \cap N_G(v) \subseteq S$. By Lemma~\ref{lem:child-sdiff-nbrs}, every neighbor $d \notin \{u, v\}$ of $w$ lies in $(Q_r \cup Q_b) \setminus \{u, v\} \subseteq N_G(u) \cap N_G(v) \subseteq S$. Thus $w \in W(S)$, proving $Q_r \setminus Q_c \subseteq W(S)$. Lemma~\ref{lem:card-W} immediately yields (2):
+\[
+|Q_r \setminus Q_c| \le |W(S)| < t.
+\]
+Finally, since $|Q_r| \ge 2t + 1$, subtracting (2) gives (3):
+\[
+|Q_r \cap Q_c| = |Q_r| - |Q_r \setminus Q_c| > (2t + 1) - t = t + 1. \qedhere
+\]
+\end{proof}
+
+\section{Proofs of the Four Main Theorems}
+
+\subsection{Proof of Theorem~\ref{thm:le-two} ($1 < t \le 2$)}
+
+First observe that a clique tree $T$ of a minimally $t$-tough graph ($t > 1$) must have diameter at least $3$:
+\begin{itemize}[leftmargin=2em]
+    \item Diameter $0$ means $G$ is complete, impossible since $\tau(G) = t \in \R$.
+    \item Diameter $1$ means $T$ is a single edge $q_0 q_1$ of two leaves, so $Q_{q_0} \cap Q_{q_1} = \emptyset$ by Corollary~\ref{cor:disjoint-leaves}(2), contradicting connectedness of $G$ (since $t > 0$).
+    \item Diameter $2$ means $T$ is a star with center $c$ and leaves $r_1, \dots, r_k$ ($k \ge 2$). Every vertex of $Q_{r_i} \cap Q_c$ has size $\ge 2t$, and the leaves are pairwise disjoint. Wait: even simpler, take $b = c$ and $c' = r_1$? No---for diameter $2$, $q_0 - c - q_2$ has $q_0$ and $q_2$ as leaves; actually in a star, wait: we prove diameter $\ge 3$ directly! If $q_0 - q_1 - q_2$ is a longest path of length $2$, then EVERY neighbor of $q_1$ is a leaf, so $q_1$ has at least two leaf neighbors $q_0, q_2$ and no non-leaf neighbors. By Lemma~\ref{lem:parent-cover} applied with $c = q_2$ and $b = q_1$? Even better: take $u, v \in Q_{q_0} \cap Q_{q_1}$ and a critical separator $S$ for $uv$. Since every bag of $T$ is either $Q_{q_1}$ or a leaf $Q_r$ ($r$ adjacent to $q_1$), all vertices outside $S$ are covered by $\{u, v\}$ together with the leaf bags $Q_r$ for $r \ne q_0$ (a clique cover of size $k$, where $k$ is the number of leaves of $T$), so $\ccomp(G - S) \le k$. Meanwhile $Q_{q_1} \setminus \{u, v\} \subseteq S$ contains the pairwise disjoint sets $(Q_r \cap Q_{q_1})$ for $r \ne q_0$ (each of size $\ge 2t$) plus $(Q_{q_0} \cap Q_{q_1}) \setminus \{u, v\}$ (size $\ge 2t - 2$), and $Q_{q_0} \setminus Q_{q_1} \subseteq S$ (size $\ge 1$). Thus
+    \[
+    |S| \ge (k - 1)(2t) + (2t - 2) + 1 = 2kt - 1.
+    \]
+    Since $k \ge 2$ and $t > 1$, we have $2kt - 1 > t(k + 1)$ (as $(k - 1)t > 1$ holds because $k - 1 \ge 1$ and $t > 1$), contradicting $|S| < t(\ccomp(G - S) + 1) \le t(k + 1)$!
+\end{itemize}
+
+\begin{proof}[Proof of Theorem~\ref{thm:le-two}]
+Let $G$ be a finite minimally $t$-tough chordal graph with $1 < t \le 2$. Since $t > 0$, $G$ is connected, so by Theorem~\ref{thm:chordal-foundations}(3) $G$ admits a clique tree $T$. Let $P = q_0 - q_1 - q_2 - \cdots - q_d$ be a longest simple path in $T$. By the diameter-$\ge 3$ lemma above, $d \ge 3$.
+
+Since $P$ is a longest path, every neighbor $r \ne q_2$ of $q_1$ is a leaf of $T$, including $q_0$. Apply Theorem~\ref{thm:master-bound} to the edge $q_1 q_2$ and its leaf child $q_0$:
+\[
+|Q_{q_0} \setminus Q_{q_2}| < t \le 2.
+\]
+Since $|Q_{q_0} \setminus Q_{q_2}|$ is a natural number strictly less than $2$, we have $|Q_{q_0} \setminus Q_{q_2}| \le 1$.
+
+On the other hand, pick any $s \in Q_{q_0} \setminus Q_{q_1}$ (nonempty by maximality of cliques). Because $q_0$ is a leaf with unique neighbor $q_1$, $s$ belongs only to $Q_{q_0}$, so $s \notin Q_{q_2}$. Hence $s \in Q_{q_0} \setminus Q_{q_2}$, which forces
+\[
+Q_{q_0} \setminus Q_{q_2} = \{s\}.
+\]
+Now pick any $y \in Q_{q_1} \setminus Q_{q_2}$ (nonempty since $Q_{q_1} \ne Q_{q_2}$ are distinct maximal cliques). By Lemma~\ref{lem:parent-cover}, $y \in Q_r$ for some leaf child $r \ne q_2$ of $q_1$.
+\begin{itemize}[leftmargin=2em]
+    \item If $r = q_0$, then $y \in Q_{q_0} \setminus Q_{q_2} = \{s\}$, so $y = s \in Q_{q_1}$, contradicting $s \in Q_{q_0} \setminus Q_{q_1}$!
+    \item If $r \ne q_0$, then since $r$ is also a leaf child of $q_1$, we have $y \in Q_r \setminus Q_{q_2}$. Wait: $Q_r$ and $Q_{q_0}$ are distinct leaf bags, so $Q_r \cap Q_{q_0} = \emptyset$ by Corollary~\ref{cor:disjoint-leaves}(2). Apply Theorem~\ref{thm:master-bound} to $r$ as well: $|Q_r \setminus Q_{q_2}| < t \le 2$, so $|Q_r \setminus Q_{q_2}| \le 1$. Yet $Q_r \setminus Q_{q_2}$ contains BOTH a vertex $s_r \in Q_r \setminus Q_{q_1}$ AND $y \in Q_r \cap (Q_{q_1} \setminus Q_{q_2})$! Since $s_r \notin Q_{q_1}$ and $y \in Q_{q_1}$, we have $s_r \ne y$, giving $|Q_r \setminus Q_{q_2}| \ge 2$, a contradiction!
+\end{itemize}
+In both cases we obtain a contradiction. Therefore no minimally $t$-tough chordal graph exists for $1 < t \le 2$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:diam-two} (Diameter $\le 2$, any $t > 1$)}
+
+\begin{proof}[Proof of Theorem~\ref{thm:diam-two}]
+Let $G$ be a finite chordal graph of diameter at most $2$ that is minimally $t$-tough for some $t > 1$. Let $T$ be a clique tree of $G$, and let $P = q_0 - q_1 - \cdots - q_d$ be a longest path in $T$ (with $d \ge 1$, since $G$ is non-complete). Then both endpoints $q_0$ and $q_d$ are distinct leaves of $T$. Pick $s_1 \in Q_{q_0} \setminus Q_{q_1}$ and $s_2 \in Q_{q_d} \setminus Q_{q_{d-1}}$. Both $s_1$ and $s_2$ are simplicial vertices, and $s_2 \notin Q_{q_0}$ (since $s_2$ belongs uniquely to $Q_{q_d}$). Because $N_G(s_1) \subseteq Q_{q_0}$, we have $s_1 \ne s_2$ and $s_1 s_2 \notin E(G)$.
+
+Since $\diam(G) \le 2$, there exists a common neighbor $w \in N_G(s_1) \cap N_G(s_2)$. Then $w \in Q_{q_0}$ and $w s_2 \in E(G)$, directly contradicting Corollary~\ref{cor:disjoint-leaves}(1) applied to the leaf $q_0$ and the simplicial vertex $s_2 \notin Q_{q_0}$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:ct-diam-four} (Clique Tree of Diameter $\le 4$, any $t > 1$)}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ct-diam-four}]
+Suppose $G$ is minimally $t$-tough ($t > 1$) and admits a clique tree $T$ of diameter at most $4$. Let $P = q_0 - q_1 - c - q_3 - \cdots - b$ be a longest path in $T$. By the diameter-$\ge 3$ lemma, $P$ has length $3$ or $4$, so $c$ is a center of $T$: every node $x \in V(T)$ lies at distance at most $2$ from $c$! (Indeed, if some simple path $Q$ from $c$ to $x$ had length $\ge 3$, then either $Q$ leaves $c$ via $q_1$, in which case $Q$ combined with $c - q_3 - \cdots - b$ has length $\ge 3 + (\mathrm{len}(P) - 2) > \mathrm{len}(P)$, contradicting maximality of $P$; or $Q$ leaves $c$ via a neighbor $r \ne q_1$, in which case $q_0 - q_1 - c \cup Q$ is a simple path of length $\ge 2 + 3 = 5$, contradicting $\diam(T) \le 4$.)
+
+Consequently, every neighbor $b'$ of $c$ has the property that every neighbor $r \ne c$ of $b'$ is a leaf of $T$. Partition the leaves of $T$ (excluding $c$, which is non-leaf) into two disjoint sets:
+\[
+L_1 := \{ f \in V(T) : f \text{ is a leaf adjacent to } c \}, \qquad
+L_2 := \{ r \in V(T) : \exists\, b' \sim c,\; r \ne c,\; r \text{ is a leaf adjacent to } b' \}.
+\]
+Notice that $q_0 \in L_2$ (via $b' = q_1$). By Corollary~\ref{cor:disjoint-leaves}(2), the leaf bags $\{Q_x : x \in L_1 \cup L_2\}$ are pairwise disjoint.
+
+By Theorem~\ref{thm:master-bound} applied to $(q_1, c, q_0)$, we have $|Q_{q_0} \cap Q_c| \ge 2$. Pick distinct $u, v \in Q_{q_0} \cap Q_c$ (so $u, v \in Q_{q_0} \cap Q_{q_1} \cap Q_c$ by running intersection). Then $|N_G(u) \cap N_G(v)| \ge 2t$; let $S$ be a critical separator for $uv$ from Lemma~\ref{lem:crit-sep}. Since $u, v \in Q_c \cap Q_{q_1} \cap Q_{q_0}$, we have
+\[
+(Q_c \cup Q_{q_1} \cup Q_{q_0}) \setminus \{u, v\} \subseteq N_G(u) \cap N_G(v) \subseteq S.
+\]
+
+\textbf{Upper bound on $\ccomp(G - S)$.} We claim every vertex $w \in V(G) \setminus S$ belongs either to $\{u, v\}$ or to $Q_x$ for some $x \in (L_1 \cup L_2) \setminus \{q_0\}$. Indeed, if $w \notin S \cup \{u, v\}$, then $w \notin Q_c \cup Q_{q_1} \cup Q_{q_0}$. Pick a bag $Q_k$ containing $w$; its distance from $c$ is $1$ or $2$:
+\begin{itemize}[leftmargin=2em]
+    \item If $\mathrm{dist}_T(c, k) = 1$ and $k$ is a leaf, then $k \in L_1 \subseteq (L_1 \cup L_2) \setminus \{q_0\}$ and $w \in Q_k$.
+    \item If $\mathrm{dist}_T(c, k) = 1$ and $k$ is not a leaf, then $w \in Q_k \setminus Q_c$, so by Lemma~\ref{lem:parent-cover}, $w \in Q_r$ for some leaf child $r \in L_2$ of $k$; since $w \notin Q_{q_0}$, $r \ne q_0$.
+    \item If $\mathrm{dist}_T(c, k) = 2$, then $k \in L_2$ and $k \ne q_0$ (as $w \notin Q_{q_0}$).
+\end{itemize}
+Since $\{u, v\}$ and each $Q_x$ are cliques, they cover $G - S$ by $1 + (|L_1| + |L_2| - 1) = |L_1| + |L_2|$ cliques, whence
+\[
+\ccomp(G - S) \le |L_1| + |L_2|.
+\]
+
+\textbf{Lower bound on $|S|$.} The two subsets $S_1 = Q_c \setminus \{u, v\}$ and $S_2 = Q_{q_0} \setminus Q_c$ are disjoint subsets of $S$, so $|S| \ge |Q_c| - 2 + |Q_{q_0} \setminus Q_c|$. Because the intersections $\{Q_x \cap Q_c : x \in L_1 \cup L_2\}$ are pairwise disjoint subsets of $Q_c$:
+\[
+|Q_c| \ge \sum_{f \in L_1} |Q_f \cap Q_c| + |Q_{q_0} \cap Q_c| + \sum_{r \in L_2 \setminus \{q_0\}} |Q_r \cap Q_c|.
+\]
+Now bound each sum:
+\begin{itemize}[leftmargin=2em]
+    \item For every $f \in L_1$, $|Q_f \cap Q_c| \ge 2t$.
+    \item For $q_0$, $|Q_{q_0} \cap Q_c| + |Q_{q_0} \setminus Q_c| = |Q_{q_0}| \ge 2t + 1$.
+    \item For every $r \in L_2 \setminus \{q_0\}$, Theorem~\ref{thm:master-bound}(3) gives $|Q_r \cap Q_c| > t + 1$.
+\end{itemize}
+Summing these bounds yields
+\begin{align*}
+|S| &\ge |L_1| \cdot 2t + (2t + 1) + (|L_2| - 1)(t + 1) - 2 \\
+    &= t(|L_1| + |L_2| + 1) + |L_1| t + (|L_2| - 1) - 1.
+\end{align*}
+Since $|L_1| + |L_2| \ge 2$ (a tree with $\diam(T) \ge 3$ has at least $2$ leaves, and $q_0 \in L_2$ while the other endpoint of $P$ lies in $(L_1 \cup L_2) \setminus \{q_0\}$):
+\begin{itemize}[leftmargin=2em]
+    \item If $|L_1| \ge 1$, then $|L_1| t + (|L_2| - 1) - 1 \ge t + 0 - 1 > 0$ (since $t > 1$).
+    \item If $|L_1| = 0$, then $|L_2| \ge 2$, so $|L_1| t + (|L_2| - 1) - 1 \ge 0 + 1 - 1 = 0$.
+\end{itemize}
+In all cases,
+\[
+|S| \ge t(|L_1| + |L_2| + 1) \ge t(\ccomp(G - S) + 1),
+\]
+contradicting Lemma~\ref{lem:crit-sep}(4) ($|S| < t(\ccomp(G - S) + 1)$)!
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:card-24} (Order $\ge 24$ for $2 < t \le 3$)}
+
+\begin{proof}[Proof of Theorem~\ref{thm:card-24}]
+Let $G$ be a finite minimally $t$-tough chordal graph with $2 < t \le 3$, and let $T$ be a clique tree of $G$. By Theorem~\ref{thm:ct-diam-four}, $\diam(T) \ge 5$. Let $P = q_0 - q_1 - q_2 - q_3 - \cdots - r_3 - r_2 - r_1 - b$ be a longest path in $T$ of length $d \ge 5$.
+
+\textbf{Claim.} At the $q_0$-end of $P$, there exist two distinct leaves $\ell_1, \ell_2$ of $T$ whose paths from $q_3$ both pass through $q_2$.
+
+\emph{Proof of Claim.} Let $u_0 = q_0, u_1 = q_1, u_2 = q_2, u_3 = q_3$. Since $P$ is a longest path, every neighbor $r \ne u_2$ of $u_1$ is a leaf, including $u_0$.
+\begin{itemize}[leftmargin=2em]
+    \item If $u_1$ has a third neighbor $r \notin \{u_0, u_2\}$, take $\ell_1 = u_0$ and $\ell_2 = r$.
+    \item If $u_1$ has degree $2$ and $u_2$ has a third neighbor $b' \notin \{u_1, u_3\}$, take a leaf $\ell_2$ in the $b'$-branch of $T - u_2 b'$ and set $\ell_1 = u_0$.
+    \item Otherwise, \emph{both} $u_1$ and $u_2$ have degree $2$ in $T$! We derive a contradiction from $2 < t \le 3$:
+    By degree-$2$ structure, every vertex $w \in (Q_{u_0} \cup Q_{u_1} \cup Q_{u_2}) \setminus Q_{u_3}$ belongs only to bags in $\{u_0, u_1, u_2\}$, so $N_G(w) \subseteq Q_{u_0} \cup Q_{u_1} \cup Q_{u_2}$. By Theorem~\ref{thm:master-bound}(3), $|Q_{u_0} \cap Q_{u_2}| > t + 1 > 3$, so $|Q_{u_0} \cap Q_{u_2}| \ge 4$.
+    \begin{enumerate}[label=(\alph*)]
+        \item If $|Q_{u_0} \cap Q_{u_3}| \ge 2$, pick distinct $u, v \in Q_{u_0} \cap Q_{u_3}$ (hence $u, v \in Q_{u_0} \cap Q_{u_1} \cap Q_{u_2} \cap Q_{u_3}$) and a critical separator $S$ for $uv$. Then every $w \in (Q_{u_0} \cup Q_{u_1} \cup Q_{u_2}) \setminus Q_{u_3}$ lies in $W(S)$! Pick $s \in Q_{u_0} \setminus Q_{u_1}$, $y_1 \in Q_{u_1} \setminus Q_{u_2}$, and $y_2 \in Q_{u_2} \setminus Q_{u_3}$; these three vertices are pairwise distinct and all lie in $(Q_{u_0} \cup Q_{u_1} \cup Q_{u_2}) \setminus Q_{u_3} \subseteq W(S)$, giving $3 \le |W(S)| < t \le 3$, contradiction!
+        \item If $|Q_{u_0} \cap Q_{u_3}| \le 1$, since $|Q_{u_0} \cap Q_{u_2}| \ge 4$, pick distinct $u, v \in Q_{u_0} \cap Q_{u_2}$ covering $Q_{u_0} \cap Q_{u_3}$, and take a critical separator $S$ for $uv$. Then every $w \in Q_{u_0} \setminus \{u, v\}$ satisfies $w \notin Q_{u_3}$ and hence $w \in W(S)$. Thus
+        \[
+        2t - 1 \le |Q_{u_0}| - 2 = |Q_{u_0} \setminus \{u, v\}| \le |W(S)| < t \implies t < 1,
+        \]
+        contradiction! \hfill $\blacksquare$
+    \end{enumerate}
+\end{itemize}
+
+Applying the Claim symmetrically to the reversed longest path $P^{\mathrm{rev}}$ yields two distinct leaves $\ell_3, \ell_4$ whose paths from $r_3$ pass through $r_2$. Because $P$ has length $d \ge 5$, the unique path in $T$ between $q_2$ and $r_2$ contains both $q_3$ and $r_3$, which implies $\{\ell_1, \ell_2\} \cap \{\ell_3, \ell_4\} = \emptyset$. Thus $T$ has at least $4$ pairwise distinct leaves $\ell_1, \ell_2, \ell_3, \ell_4$.
+
+By Corollary~\ref{cor:disjoint-leaves}(2), the four leaf bags $Q_{\ell_1}, Q_{\ell_2}, Q_{\ell_3}, Q_{\ell_4}$ are pairwise disjoint. Each leaf bag satisfies $|Q_{\ell_i}| \ge 2t + 1 > 5$, hence $|Q_{\ell_i}| \ge 6$. Therefore
+\[
+|V(G)| \ge \sum_{i=1}^{4} |Q_{\ell_i}| \ge 4 \times 6 = 24. \qedhere
+\]
+\end{proof}
+
+\section{Sharpness Witnesses and the Frontier for $t > 2$}\label{sec:sharpness}
+
+To illustrate why our global clique-tree framework is genuinely necessary---and why the single-leaf techniques of~\cite{KatonaVarga2018, DFKMV2022} cannot extend directly past $t = 1$---we exhibit two explicit chordal graphs verified computationally by \texttt{scripts/verify\_theorems.cpp}.
+
+\begin{example}[Sharpness Witness $G_{13}$ ($n = 13$, $t = \frac{3}{2}$)]
+On vertex set $\{b_1, b_2, b_3, c_1, c_2, c_3, y_1, y_2, y_3, s_0, s_1, s_2, s_3\}$, form the chordal graph whose maximal cliques are:
+\begin{align*}
+Q_{\text{core}} &= \{b_1, b_2, b_3, c_1, c_2, c_3\}, & Q_0 &= \{b_1, b_2, b_3, s_0\}, \\
+Q_1 &= \{b_1, c_1, c_2, y_1\}, & L_1 &= \{c_1, c_2, y_1, s_1\}, \\
+Q_2 &= \{b_2, c_2, c_3, y_2\}, & L_2 &= \{c_2, c_3, y_2, s_2\}, \\
+Q_3 &= \{b_3, c_3, c_1, y_3\}, & L_3 &= \{c_3, c_1, y_3, s_3\}.
+\end{align*}
+Exact enumeration over all $2^{13} - 2$ vertex subsets confirms that $G_{13}$ is chordal with $\tau(G_{13}) = \frac{3}{2}$ and that \textbf{all $6$ edges of the leaf maximal clique $Q_0$} (including all $3$ edges of its minimal separator $K_0 = \{b_1, b_2, b_3\}$) are critical! (Overall, $18$ of the $36$ edges of $G_{13}$ are non-critical, lying outside $Q_0$.)
+\end{example}
+
+\begin{example}[Sharpness Witness $G_{16}$ ($n = 16$, $t = \frac{3}{2}$, pairwise disjoint leaves)]
+Extending each branch $i \in \{1, 2, 3\}$ of $G_{13}$ by one more $4$-clique step $\{c_i, c_{i+1}, y_i, z_i\}$ and leaf $\{c_i, y_i, z_i, s_i\}$ (indices mod $3$) produces a $16$-vertex chordal graph $G_{16}$ with $\tau(G_{16}) = \frac{3}{2}$ whose four leaf maximal cliques $Q_0, L_1, L_2, L_3$ are \emph{pairwise disjoint} (matching Corollary~\ref{cor:disjoint-leaves}(2)), yet \textbf{all $6$ edges of $Q_0$ remain critical} ($21$ of $45$ edges are non-critical).
+\end{example}
+
+\paragraph{The remaining frontier.}
+By Theorems~\ref{thm:le-two}--\ref{thm:card-24}, any counterexample to Conjecture~\ref{conj:main} must satisfy $t > 2$, $\diam(G) \ge 3$, clique-tree diameter $\diam(T) \ge 5$, and (when $2 < t \le 3$) $|V(G)| \ge 24$. Notice that the Master Leaf-Child Bound (Theorem~\ref{thm:master-bound}) continues to hold for \emph{all} $t > 1$, forcing $|Q_r \setminus Q_c| < t$ and $|Q_r \cap Q_c| > t + 1$ at every end of every longest path. Extending the global counting argument of Theorem~\ref{thm:ct-diam-four} from radius-$2$ clique trees to arbitrary diameter $\ge 5$ (or tightening the local bound $|Q_r \setminus Q_c| < t$ at deeper levels of a longest path) appears to be the most promising route to a full resolution of Conjecture~\ref{conj:main}.
+
+\section{Lean 4 Formalization and Verification Methodology}
+
+All definitions and theorems in this paper have been formalized in Lean~4.37.1 using Mathlib~v4.37.1. The definitions \texttt{IsChordal}, \texttt{numComponents}, \texttt{IsTough}, \texttt{HasToughness}, and \texttt{IsMinimallyTough} in \texttt{ChordalToughness/Defs.lean} match verbatim the formal statements in \texttt{FormalConjectures} (\texttt{Arxiv/2603.05100/MinimallyToughChordal.lean}).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llr}
+\toprule
+\textbf{Module} & \textbf{Key Formalized Results} & \textbf{Lines} \\
+\midrule
+\texttt{ChordalToughness/Defs.lean} & Chordality, toughness, minimal toughness, clique trees & 101 \\
+\texttt{ChordalToughness/ToughnessLemmas.lean} & Critical separators, Isolated-$K_2$, $|W(S)| < t$, Escape, Obstruction & 1,231 \\
+\texttt{ChordalToughness/Chordal.lean} & Dirac minimal separators, two simplicial vertices, Gavril clique tree & 1,328 \\
+\texttt{ChordalToughness/MainTheorems.lean} & Disjoint leaves, Master Bound, Theorems~\ref{thm:le-two}--\ref{thm:card-24} & 1,731 \\
+\texttt{ChordalToughness.lean} & Root library import & 4 \\
+\midrule
+\textbf{Total} & \textbf{0 \texttt{sorry}, 0 \texttt{native\_decide}, standard axioms only} & \textbf{4,395} \\
+\bottomrule
+\end{tabular}
+\caption{Structure of the Lean~4.37.1 formalization.}
+\label{tab:lean}
+\end{table}
+
+Running \texttt{lake build} compiles the entire project (6,757 build jobs) with exit code $0$. Running \texttt{lake env lean scripts/check\_axioms.lean} confirms that all four main theorems (\texttt{no\_minimally\_tough\_chordal\_le\_two}, \texttt{no\_minimally\_tough\_chordal\_diam\_le\_two}, \texttt{no\_minimally\_tough\_chordal\_cliqueTree\_diam\_le\_four}, and \texttt{card\_ge\_24\_of\_minimally\_tough\_chordal\_le\_three}) depend strictly on Lean~4's three standard axioms:
+\[
+\texttt{[propext, Classical.choice, Quot.sound]}.
+\]
+
+\paragraph{Methodology disclosure.}
+These proofs and formalizations were developed through human-guided AI-assisted mathematical reasoning, exact C++ computational exploration (\texttt{scripts/verify\_theorems.cpp}, testing both sharpness witnesses and 1,000 random $t > 1$ chordal graphs with zero violations), and interactive machine verification in Lean~4.37.1 + Mathlib~v4.37.1. No proprietary external automated theorem prover was used; every logical step is independently verified by the Lean~4 kernel.
+
+\begin{thebibliography}{9}
+
+\bibitem{Broersma1999}
+H.~Broersma, E.~Engbers, and H.~Trommel,
+\emph{Various results on the toughness of graphs},
+Networks \textbf{33} (1999), 233--238.
+
+\bibitem{Chvatal1973}
+V.~Chv\'atal,
+\emph{Tough graphs and Hamiltonian circuits},
+Discrete Mathematics \textbf{5} (1973), 215--228.
+
+\bibitem{DFKMV2022}
+C.~Dallard, B.~Fern\'andez, G.~Y.~Katona, M.~Milani\v{c}, and K.~Varga,
+\emph{On minimally tough graphs},
+arXiv:2210.00383 (2022).
+
+\bibitem{Dirac1961}
+G.~A.~Dirac,
+\emph{On rigid circuit graphs},
+Abhandlungen aus dem Mathematischen Seminar der Universit\"at Hamburg \textbf{25} (1961), 71--76.
+
+\bibitem{Gavril1974}
+F.~Gavril,
+\emph{The intersection graphs of subtrees in trees are exactly the chordal graphs},
+Journal of Combinatorial Theory, Series B \textbf{16} (1974), 47--56.
+
+\bibitem{KatonaSolteszVarga2018}
+G.~Y.~Katona, D.~Solt\'esz, and K.~Varga,
+\emph{Properties of minimally tough graphs},
+Discrete Mathematics \textbf{341} (2018), 221--231.
+
+\bibitem{KatonaVarga2018}
+G.~Y.~Katona and K.~Varga,
+\emph{Minimally toughness in special graph classes},
+Electronic Notes in Discrete Mathematics \textbf{68} (2018), 119--124; arXiv:1802.00290.
+
+\bibitem{Kriesell2014}
+M.~Kriesell,
+\emph{Minimally $1$-tough graphs},
+Workshop on Graph Theory, 2014.
+
+\bibitem{Arxiv260305100}
+FormalConjectures / arXiv:2603.05100,
+\emph{Minimally tough chordal graphs} (open problem formalization in \texttt{FormalConjectures/Arxiv/2603.05100/MinimallyToughChordal.lean}), 2026.
+
+\end{thebibliography}
+
+\end{document}

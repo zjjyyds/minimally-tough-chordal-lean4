@@ -1,0 +1,45 @@
+name: Lean 4 & C++ Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean 4 toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build Lean 4 formalization
+        run: lake build
+
+      - name: Verify zero sorry / axiom / native_decide
+        run: |
+          if grep -rnE '\b(sorry|axiom|native_decide|admit|unsafe)\b' ChordalToughness ChordalToughness.lean; then
+            echo "ERROR: forbidden keyword found!"
+            exit 1
+          fi
+
+      - name: Audit theorem axioms
+        run: |
+          lake env lean scripts/check_axioms.lean | tee axioms.out
+          if grep -qE 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler' axioms.out; then
+            echo "ERROR: non-standard axiom detected!"
+            exit 1
+          fi
+
+      - name: Compile and run C++ verification script
+        run: |
+          g++ -O2 -std=c++17 scripts/verify_theorems.cpp -o verify_theorems
+          ./verify_theorems
