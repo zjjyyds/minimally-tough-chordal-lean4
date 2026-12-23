@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this Lean 4 formalization or the accompanying paper, please cite it as below."
-title: "On Minimally t-Tough Chordal Graphs: Resolution for 1 < t <= 2, Diameter-2 Graphs, and Radius-2 Clique Trees (Lean 4 Formalization)"
+title: "Breaking the t = 1 Barrier for Minimally Tough Chordal Graphs"
 type: software
 authors:
   - alias: "zjjyyds"

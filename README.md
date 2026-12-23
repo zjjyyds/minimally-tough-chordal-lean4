@@ -1,10 +1,10 @@
-# Minimally $t$-Tough Chordal Graphs (Lean 4 Formalization)
+# Breaking the $t = 1$ Barrier for Minimally Tough Chordal Graphs
 
 [![Lean 4.37.1](https://img.shields.io/badge/Lean-v4.37.1-blue.svg)](https://lean-lang.org/)
 [![Mathlib v4.37.1](https://img.shields.io/badge/Mathlib-v4.37.1-blueviolet.svg)](https://github.com/leanprover-community/mathlib4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Machine-checked Lean 4 proofs of four new theorems advancing the **Dallard–Fernández–Katona–Milanič–Varga Conjecture** ([arXiv:2210.00383](https://arxiv.org/abs/2210.00383), Conjecture 1.2; [arXiv:2603.05100](https://arxiv.org/abs/2603.05100)) that no minimally $t$-tough chordal graph exists for any real $t > 1$.
+Proofs and Lean 4 formalization breaking the $t = 1$ barrier for the **Dallard–Fernández–Katona–Milanič–Varga Conjecture** ([arXiv:2210.00383](https://arxiv.org/abs/2210.00383), Conjecture 1.2): we expose the *all-critical leaf barrier* ($G_{13}, G_{16}$ at $t = 3/2$) showing why local single-leaf methods fail above $t = 1$, and introduce a global vertex-exchange & clique-tree rigidity framework resolving the conjecture for $1 < t \le 2$, diameter-2 chordal graphs, and radius-2 clique trees (plus $|V(G)| \ge 24$ for $2 < t \le 3$).
 
 - **Full Paper:** **[`paper/paper.pdf`](paper/paper.pdf) (11-page AMS-style PDF)** · [`paper/paper.tex`](paper/paper.tex) (arXiv-ready LaTeX) · [`paper/paper.md`](paper/paper.md) (Markdown)
 - **Zero `sorry` · Zero `native_decide` · Standard Axioms Only (`[propext, Classical.choice, Quot.sound]`)**

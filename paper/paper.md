@@ -1,4 +1,4 @@
-# On Minimally $t$-Tough Chordal Graphs: Resolution for $1 < t \le 2$, Diameter-2 Graphs, and Radius-2 Clique Trees
+# Breaking the $t = 1$ Barrier for Minimally Tough Chordal Graphs
 
 **Author:** zjjyyds  
 **Date:** December 22, 2026  
